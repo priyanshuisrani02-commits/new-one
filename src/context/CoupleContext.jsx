@@ -5,7 +5,7 @@ const CoupleContext = createContext();
 
 const getStorageObjectPath = (bucket, value) => {
   if (!value || typeof value !== 'string') return null;
-  if (!/^https?:\\/\\//i.test(value)) return value;
+  if (!value.startsWith('http://') && !value.startsWith('https://')) return value;
   try {
     const pathname = new URL(value).pathname;
     const markers = [

@@ -6,7 +6,7 @@ import { LiveJournalMessageActions } from '../components/LiveJournalMessageActio
 
 const getLiveMediaPath = (value) => {
   if (!value || typeof value !== 'string') return null;
-  if (!/^https?:\\/\\//i.test(value)) return value;
+  if (!value.startsWith('http://') && !value.startsWith('https://')) return value;
   try {
     const pathname = new URL(value).pathname;
     const marker = '/storage/v1/object/public/live-journal-media/';
