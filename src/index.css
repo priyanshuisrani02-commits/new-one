@@ -127,3 +127,65 @@ header.sticky nav button:not(.bg-rose-900\/70):hover {background:rgba(174,139,87
 }
 @media(max-width:390px){.world-grid{grid-template-columns:1fr;}.world-card{min-height:225px;}.hero-memory-frame{top:45%;}.hero-side-note{display:none;}.anniversary-count span{font-size:7px;}}
 @media(prefers-reduced-motion:reduce){.hero-floating-orb,.scroll-track i{animation:none!important}.world-card,.hero-memory-frame,.enter-arrow{transition:none!important}.html{scroll-behavior:auto}}
+
+
+/* THE SANCTUARY — shared visual language for every room */
+:root{color-scheme:dark}
+main>div:not(.sanctuary-page){color:var(--sanctuary-ink)}
+main>div:not(.sanctuary-page)>section:first-child{position:relative}
+main>div:not(.sanctuary-page) h1,
+main>div:not(.sanctuary-page) h2,
+main>div:not(.sanctuary-page) h3{font-family:'Playfair Display',Georgia,serif!important;font-weight:400!important;letter-spacing:-.035em}
+main>div:not(.sanctuary-page) h1{color:#f0e5d2!important}
+main>div:not(.sanctuary-page) h2{color:#e9ddc9!important}
+main>div:not(.sanctuary-page) p{line-height:1.8}
+main>div:not(.sanctuary-page) .glass-panel,
+main>div:not(.sanctuary-page) [class*="bg-rose-950"],
+main>div:not(.sanctuary-page) [class*="bg-velvet-950"]{
+ background:linear-gradient(145deg,rgba(42,36,28,.88),rgba(15,15,14,.94))!important;
+ border-color:rgba(205,184,148,.2)!important;
+ box-shadow:0 24px 65px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035)!important;
+}
+main>div:not(.sanctuary-page) [class*="rounded-3xl"],
+main>div:not(.sanctuary-page) [class*="rounded-2xl"]{border-radius:3px!important}
+main>div:not(.sanctuary-page) [class*="border-rose-"]{border-color:rgba(205,184,148,.2)!important}
+main>div:not(.sanctuary-page) [class*="text-rose-"]{color:#c9b99f}
+main>div:not(.sanctuary-page) [class*="text-white"]{color:#f0e7d8}
+main>div:not(.sanctuary-page) button[class*="bg-rose-600"],
+main>div:not(.sanctuary-page) button[class*="bg-rose-500"]{
+ background:linear-gradient(135deg,#c4a574,#8c7047)!important;color:#17140f!important;
+ border:1px solid rgba(239,218,180,.3)!important;border-radius:2px!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.25)!important;letter-spacing:.04em
+}
+main>div:not(.sanctuary-page) button[class*="bg-rose-600"]:hover{filter:brightness(1.12)}
+main>div:not(.sanctuary-page) input,
+main>div:not(.sanctuary-page) textarea,
+main>div:not(.sanctuary-page) select{
+ background:rgba(8,9,9,.72)!important;color:#eee3d1!important;
+ border:1px solid rgba(205,184,148,.24)!important;border-radius:2px!important;
+}
+main>div:not(.sanctuary-page) input:focus,
+main>div:not(.sanctuary-page) textarea:focus,
+main>div:not(.sanctuary-page) select:focus{outline:none!important;border-color:#b99b6b!important;box-shadow:0 0 0 3px rgba(185,155,107,.1)!important}
+main>div:not(.sanctuary-page) [class*="bg-white"],
+main>div:not(.sanctuary-page) [class*="bg-\[\#fff"]{background:#201d18!important;color:#e9ddc9!important}
+main>div:not(.sanctuary-page) [class*="text-\[\#"]{color:#cbbba4!important}
+main>div:not(.sanctuary-page) [class*="shadow-xl"],
+main>div:not(.sanctuary-page) [class*="shadow-2xl"]{box-shadow:0 25px 70px rgba(0,0,0,.38)!important}
+main>div:not(.sanctuary-page) [class*="hover:-translate-y"]{transition:transform .35s cubic-bezier(.16,1,.3,1),border-color .35s ease,box-shadow .35s ease}
+main>div:not(.sanctuary-page) [class*="hover:-translate-y"]:hover{border-color:rgba(205,184,148,.4)!important;box-shadow:0 28px 75px rgba(0,0,0,.42)!important}
+main>div:not(.sanctuary-page) [class*="bg-gradient-to-br"]{background-image:linear-gradient(145deg,#30281d,#171613 65%,#252016)!important}
+main>div:not(.sanctuary-page) [class*="from-rose-"]{--tw-gradient-from:#30251d var(--tw-gradient-from-position)!important}
+main>div:not(.sanctuary-page) [class*="animate-pulse"]{animation-duration:3.5s}
+header.sticky nav button[class*="bg-rose-900"]{background:rgba(174,139,87,.16)!important;border-color:rgba(205,184,148,.42)!important;color:#f0dfbf!important}
+footer{background:rgba(9,10,12,.96)!important;border-color:rgba(205,184,148,.16)!important;color:#9b9389!important}
+footer button{color:#bba77f!important;transition:color .2s ease}
+footer button:hover{color:#f0dfbf!important}
+@media(max-width:767px){
+ main>div:not(.sanctuary-page)>section:first-child{padding-top:2.25rem}
+ main>div:not(.sanctuary-page) [class*="grid-cols-3"]{gap:12px}
+ main>div:not(.sanctuary-page) [class*="rounded-3xl"]{border-radius:2px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ main>div:not(.sanctuary-page) *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
