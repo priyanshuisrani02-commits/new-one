@@ -162,7 +162,12 @@ export const CoupleProvider = ({ children }) => {
     initialize();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {\n        setTimeout(async () => {\n          const authorized = await isAdminUser(session?.user);\n          if (mounted) setIsAdmin(authorized);\n        }, 0);\n      }
+      if (mounted) {
+        setTimeout(async () => {
+          const authorized = await isAdminUser(session?.user);
+          if (mounted) setIsAdmin(authorized);
+        }, 0);
+      }
     });
 
     const channel = supabase
