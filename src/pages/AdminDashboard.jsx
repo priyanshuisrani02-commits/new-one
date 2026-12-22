@@ -1,13 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Lock, ShieldCheck, Plus, Trash2, Image, Video, Mic, StopCircle, Dices, Save, LogOut, Settings, Upload, CheckCircle2, FileAudio, FileImage, FolderPlus, Tag, X, Users } from 'lucide-react';
+import { ShieldCheck, Plus, Trash2, Image, Video, Mic, StopCircle, Dices, Save, Settings, Upload, CheckCircle2, FileAudio, FileImage, FolderPlus, Tag, X, Users, Sparkles } from 'lucide-react';
 import { useCouple } from '../context/CoupleContext';
 import { BUCKETS } from '../lib/supabaseClient';
 
 export const AdminDashboard = ({ setMainActiveTab }) => {
   const {
-    isAdmin,
-    loginAdmin,
-    logoutAdmin,
     categories,
     addCategory,
     deleteCategory,
@@ -24,10 +21,6 @@ export const AdminDashboard = ({ setMainActiveTab }) => {
     setCoupleSettings,
     uploadFileFromPC
   } = useCouple();
-
-  // Passcode State
-  const [password, setPassword] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
 
   // Admin Tab State
   const [activeAdminTab, setActiveAdminTab] = useState('memories');
@@ -77,16 +70,6 @@ export const AdminDashboard = ({ setMainActiveTab }) => {
   });
 
   const [settingsForm, setSettingsForm] = useState(coupleSettings);
-
-  const handleLoginSubmit = (e) => {
-    e.preventDefault();
-    const success = loginAdmin(password);
-    if (!success) {
-      setErrorMsg('Incorrect admin password. Try: 4everurs');
-    } else {
-      setErrorMsg('');
-    }
-  };
 
   // Category Add
   const handleAddCategorySubmit = (e) => {
@@ -381,51 +364,6 @@ export const AdminDashboard = ({ setMainActiveTab }) => {
     alert('Couple settings updated!');
   };
 
-  // Lock Screen
-  if (!isAdmin) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full glass-panel p-6 sm:p-10 rounded-3xl border border-rose-500/30 text-center shadow-2xl">
-          <div className="w-16 h-16 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 mx-auto mb-6">
-            <Lock className="w-8 h-8" />
-          </div>
-
-          <h2 className="font-serif text-3xl font-bold text-white mb-2">
-            Couple Admin Portal
-          </h2>
-          <p className="text-xs text-rose-200/70 mb-6">
-            Enter passcode to manage memories, categories, PC file uploads, and couple settings.
-          </p>
-
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <input
-              type="password"
-              placeholder="Enter Password (e.g. 4everurs)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 rounded-2xl bg-velvet-950/80 border border-rose-800/40 text-white placeholder-rose-400/50 text-sm focus:outline-none focus:border-rose-500 text-center"
-            />
-
-            {errorMsg && (
-              <p className="text-xs text-rose-400 font-semibold">{errorMsg}</p>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-500 text-white font-semibold text-sm shadow-lg shadow-rose-600/30 transition-all"
-            >
-              Unlock Admin Panel
-            </button>
-          </form>
-
-          <p className="text-[11px] text-rose-300/40 mt-6">
-            Passcode: <code className="text-rose-300">4everurs</code>
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
       
@@ -440,11 +378,11 @@ export const AdminDashboard = ({ setMainActiveTab }) => {
         </div>
 
         <button
-          onClick={logoutAdmin}
-          className="mt-4 sm:mt-0 flex items-center space-x-2 px-4 py-2 rounded-xl bg-rose-950/80 text-rose-300 hover:text-white border border-rose-800/40 text-xs font-semibold"
+          onClick={() => setMainActiveTab?.('word-sphere-admin')}
+          className="mt-4 sm:mt-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-950/80 text-rose-200 hover:text-white border border-rose-800/40 text-xs font-semibold"
         >
-          <LogOut className="w-4 h-4" />
-          <span>Lock Admin</span>
+          <Sparkles className="w-4 h-4" />
+          <span>Manage Word Sphere</span>
         </button>
       </div>
 

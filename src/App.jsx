@@ -32,7 +32,7 @@ const MainApp = () => {
       {activeTab === 'timecapsule' && <TimeCapsulePage />}
       {activeTab === 'openwhen' && <OpenWhenPage />}
       {activeTab === 'activities' && <ActivityGenerator />}
-      {activeTab === 'admin' && <AdminAuthGate><div className="space-y-10 pb-12"><AdminDashboard setMainActiveTab={setActiveTab} /><div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"><div className="border-t border-rose-900/30 pt-10"><WordSphereAdmin /></div></div></div></AdminAuthGate>}
+      {activeTab === 'admin' && <AdminAuthGate><div className="pb-12"><AdminDashboard setMainActiveTab={setActiveTab} /></div></AdminAuthGate>}
       {activeTab === 'admin-users' && <AdminAuthGate><AccessManagement onBack={() => setActiveTab('admin')} /></AdminAuthGate>}
       {activeTab === 'word-sphere-admin' && <AdminAuthGate><WordSphereAdmin /></AdminAuthGate>}
     </main>
