@@ -113,7 +113,19 @@ export const CoupleProvider = ({ children }) => {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeVoiceNote, setActiveVoiceNote] = useState(null);
 
-  const isAdminUser = (user) => Boolean(user && user.app_metadata?.role === 'admin');
+  const isAdminUser = async (user) => {
+    if (!user?.id || !isSupabaseConfigured) return false;
+    const { data, error } = await supabase
+      .from('user_access')
+      .select('role,status')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) {
+      console.error('Unable to verify administrator access:', error);
+      return false;
+    }
+    return Boolean(data?.status === 'approved' && ['owner', 'admin'].includes(data.role));
+  };
 
   const loadAllData = async () => {
     if (!isSupabaseConfigured) return;
@@ -143,14 +155,14 @@ export const CoupleProvider = ({ children }) => {
 
     const initialize = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (mounted) setIsAdmin(isAdminUser(user));
+      if (mounted) setIsAdmin(await isAdminUser(user));
       await loadAllData();
     };
 
     initialize();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setIsAdmin(isAdminUser(session?.user));
+      if (mounted) {\n        setTimeout(async () => {\n          const authorized = await isAdminUser(session?.user);\n          if (mounted) setIsAdmin(authorized);\n        }, 0);\n      }
     });
 
     const channel = supabase
@@ -312,19 +324,20 @@ export const CoupleProvider = ({ children }) => {
     return data;
   };
 
-  const loginAdmin = (password) => {
+  const loginAdmin = async (password) => {
     if (!isSupabaseConfigured) return false;
     const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
     if (!adminEmail || !password) return false;
-    supabase.auth.signInWithPassword({ email: adminEmail, password }).then(({ data, error }) => {
-      if (error) {
-        console.error('Admin sign-in failed:', error);
-        setIsAdmin(false);
-        return;
-      }
-      setIsAdmin(isAdminUser(data.user));
-    });
-    return true;
+    const { data, error } = await supabase.auth.signInWithPassword({ email: adminEmail, password });
+    if (error) {
+      console.error('Admin sign-in failed:', error);
+      setIsAdmin(false);
+      return false;
+    }
+    const authorized = await isAdminUser(data.user);
+    setIsAdmin(authorized);
+    if (!authorized) await supabase.auth.signOut({ scope: 'local' });
+    return authorized;
   };
 
   const logoutAdmin = async () => {
