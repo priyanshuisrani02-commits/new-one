@@ -2,6 +2,33 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Clock3, Heart, LockKeyhole, Plus, Send, Timer, Upload, X, Image as ImageIcon, FileAudio, FileVideo, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 
+
+const getCapsuleMediaPath = (value) => {
+  if (!value || typeof value !== 'string') return null;
+  if (!/^https?:\\/\\//i.test(value)) return value;
+  try {
+    const pathname = new URL(value).pathname;
+    const markers = [
+      '/storage/v1/object/public/time-capsule-media/',
+      '/storage/v1/object/sign/time-capsule-media/',
+      '/storage/v1/object/authenticated/time-capsule-media/'
+    ];
+    const marker = markers.find((item) => pathname.includes(item));
+    return marker ? decodeURIComponent(pathname.split(marker)[1]) : null;
+  } catch { return null; }
+};
+
+const signCapsuleMedia = async (media) => Promise.all((media || []).map(async (item) => {
+  const path = getCapsuleMediaPath(item.url);
+  if (!path) return item;
+  const { data, error } = await supabase.storage.from('time-capsule-media').createSignedUrl(path, 604800);
+  if (error) {
+    console.error('Could not create secure Time Capsule media URL:', error);
+    return { ...item, url: '' };
+  }
+  return { ...item, url: data.signedUrl };
+}));
+
 const formatRemaining = (ms) => {
   if (ms <= 0) return 'OPEN NOW';
   const total = Math.floor(ms / 1000);
@@ -28,7 +55,7 @@ export const TimeCapsulePage = () => {
 
   const load = async () => {
     const { data, error: e } = await supabase.from('time_capsules').select('*').order('unlock_at', { ascending: true });
-    if (e) setError(e.message); else setCapsules(data || []);
+    if (e) setError(e.message); else setCapsules(await Promise.all((data || []).map(async (capsule) => ({ ...capsule, media: await signCapsuleMedia(capsule.media) }))));
   };
 
   useEffect(() => {
@@ -52,8 +79,7 @@ export const TimeCapsulePage = () => {
         const path = `${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
         const { error: uploadError } = await supabase.storage.from('time-capsule-media').upload(path, file, { upsert: false });
         if (uploadError) throw uploadError;
-        const { data: publicData } = supabase.storage.from('time-capsule-media').getPublicUrl(path);
-        uploaded.push({ name: file.name, type: file.type || 'application/octet-stream', url: publicData.publicUrl });
+        uploaded.push({ name: file.name, type: file.type || 'application/octet-stream', url: path });
       }
       const { error: insertError } = await supabase.from('time_capsules').insert({ title: title.trim(), message: message.trim(), unlock_at: unlock.toISOString(), media: uploaded, author_id: user.id });
       if (insertError) throw insertError;

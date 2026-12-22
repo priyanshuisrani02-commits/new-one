@@ -3,6 +3,35 @@ import { supabase, isSupabaseConfigured, BUCKETS } from '../lib/supabaseClient';
 
 const CoupleContext = createContext();
 
+const getStorageObjectPath = (bucket, value) => {
+  if (!value || typeof value !== 'string') return null;
+  if (!/^https?:\\/\\//i.test(value)) return value;
+  try {
+    const pathname = new URL(value).pathname;
+    const markers = [
+      `/storage/v1/object/public/${bucket}/`,
+      `/storage/v1/object/sign/${bucket}/`,
+      `/storage/v1/object/authenticated/${bucket}/`
+    ];
+    const marker = markers.find((item) => pathname.includes(item));
+    return marker ? decodeURIComponent(pathname.split(marker)[1]) : null;
+  } catch {
+    return null;
+  }
+};
+
+const createSignedStorageUrl = async (bucket, value) => {
+  const path = getStorageObjectPath(bucket, value);
+  if (!path) return value || '';
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 604800);
+  if (error) {
+    console.error(`Could not create a secure media URL for ${bucket}:`, error);
+    return '';
+  }
+  return data.signedUrl;
+};
+
+
 const DEFAULT_SETTINGS = {
   id: 1,
   his_name: 'Alex',
@@ -139,8 +168,20 @@ export const CoupleProvider = ({ children }) => {
     ]);
 
     if (!categoriesResult.error && categoriesResult.data?.length) setCategories(categoriesResult.data.map((item) => item.name));
-    if (!memoriesResult.error && memoriesResult.data) setMemories(memoriesResult.data);
-    if (!voiceNotesResult.error && voiceNotesResult.data) setVoiceNotes(voiceNotesResult.data);
+    if (!memoriesResult.error && memoriesResult.data) {
+      const resolved = await Promise.all(memoriesResult.data.map(async (item) => ({
+        ...item,
+        media_url: await createSignedStorageUrl(BUCKETS.MEMORIES, item.media_url)
+      })));
+      setMemories(resolved);
+    }
+    if (!voiceNotesResult.error && voiceNotesResult.data) {
+      const resolved = await Promise.all(voiceNotesResult.data.map(async (item) => ({
+        ...item,
+        audio_url: await createSignedStorageUrl(BUCKETS.VOICE_NOTES, item.audio_url)
+      })));
+      setVoiceNotes(resolved);
+    }
     if (!activitiesResult.error && activitiesResult.data) setActivities(activitiesResult.data);
     if (!settingsResult.error && settingsResult.data) setCoupleSettingsState(settingsResult.data);
 
@@ -235,8 +276,7 @@ export const CoupleProvider = ({ children }) => {
       contentType: file.type || undefined
     });
     if (error) throw error;
-    const { data: publicUrlData } = supabase.storage.from(bucketName).getPublicUrl(data.path);
-    return publicUrlData.publicUrl;
+    return data.path;
   };
 
   const addMemory = async (newMem) => {
@@ -244,8 +284,9 @@ export const CoupleProvider = ({ children }) => {
     const { id, created_at, ...payload } = newMem;
     const { data, error } = await supabase.from('memories').insert(payload).select('*').single();
     if (error) throw error;
-    setMemories((prev) => [data, ...prev]);
-    return data;
+    const resolved = { ...data, media_url: await createSignedStorageUrl(BUCKETS.MEMORIES, data.media_url) };
+    setMemories((prev) => [resolved, ...prev]);
+    return resolved;
   };
 
   const deleteMemory = async (id) => {
@@ -254,13 +295,8 @@ export const CoupleProvider = ({ children }) => {
     const { error } = await supabase.from('memories').delete().eq('id', id);
     if (error) throw error;
     setMemories((prev) => prev.filter((item) => item.id !== id));
-    if (memory?.media_url) {
-      const marker = '/storage/v1/object/public/memories-media/';
-      if (memory.media_url.includes(marker)) {
-        const path = decodeURIComponent(memory.media_url.split(marker)[1]);
-        await supabase.storage.from(BUCKETS.MEMORIES).remove([path]).catch(() => {});
-      }
-    }
+    const storagePath = getStorageObjectPath(BUCKETS.MEMORIES, memory?.media_url);
+    if (storagePath) await supabase.storage.from(BUCKETS.MEMORIES).remove([storagePath]).catch(() => {});
   };
 
   const addVoiceNote = async (newNote) => {
@@ -268,8 +304,9 @@ export const CoupleProvider = ({ children }) => {
     const { id, created_at, ...payload } = newNote;
     const { data, error } = await supabase.from('voice_notes').insert(payload).select('*').single();
     if (error) throw error;
-    setVoiceNotes((prev) => [data, ...prev]);
-    return data;
+    const resolved = { ...data, audio_url: await createSignedStorageUrl(BUCKETS.VOICE_NOTES, data.audio_url) };
+    setVoiceNotes((prev) => [resolved, ...prev]);
+    return resolved;
   };
 
   const deleteVoiceNote = async (id) => {
@@ -278,13 +315,8 @@ export const CoupleProvider = ({ children }) => {
     const { error } = await supabase.from('voice_notes').delete().eq('id', id);
     if (error) throw error;
     setVoiceNotes((prev) => prev.filter((item) => item.id !== id));
-    if (note?.audio_url) {
-      const marker = '/storage/v1/object/public/voice-notes-audio/';
-      if (note.audio_url.includes(marker)) {
-        const path = decodeURIComponent(note.audio_url.split(marker)[1]);
-        await supabase.storage.from(BUCKETS.VOICE_NOTES).remove([path]).catch(() => {});
-      }
-    }
+    const storagePath = getStorageObjectPath(BUCKETS.VOICE_NOTES, note?.audio_url);
+    if (storagePath) await supabase.storage.from(BUCKETS.VOICE_NOTES).remove([storagePath]).catch(() => {});
   };
 
   const addActivity = async (newActivity) => {

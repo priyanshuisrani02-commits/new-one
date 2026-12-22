@@ -3,6 +3,31 @@ import { BookHeart, CalendarDays, Heart, Plus, Search, Star, Trash2, X, Save, Sp
 import { supabase } from '../lib/supabaseClient';
 import { LiveJournalMessageActions } from '../components/LiveJournalMessageActions';
 
+
+const getLiveMediaPath = (value) => {
+  if (!value || typeof value !== 'string') return null;
+  if (!/^https?:\\/\\//i.test(value)) return value;
+  try {
+    const pathname = new URL(value).pathname;
+    const marker = '/storage/v1/object/public/live-journal-media/';
+    const signedMarker = '/storage/v1/object/sign/live-journal-media/';
+    const activeMarker = '/storage/v1/object/authenticated/live-journal-media/';
+    const found = [marker, signedMarker, activeMarker].find((item) => pathname.includes(item));
+    return found ? decodeURIComponent(pathname.split(found)[1]) : null;
+  } catch { return null; }
+};
+
+const signLiveJournalMessages = async (messages) => Promise.all((messages || []).map(async (message) => {
+  const path = getLiveMediaPath(message.media_url);
+  if (!path) return message;
+  const { data, error } = await supabase.storage.from('live-journal-media').createSignedUrl(path, 604800);
+  if (error) {
+    console.error('Could not create secure Live Journal media URL:', error);
+    return { ...message, media_url: '' };
+  }
+  return { ...message, media_url: data.signedUrl };
+}));
+
 const MOODS = [
   { emoji: '🥰', label: 'In love' }, { emoji: '❤️', label: 'Loved' }, { emoji: '🫶', label: 'Grateful' },
   { emoji: '😂', label: 'Silly' }, { emoji: '🥹', label: 'Emotional' }, { emoji: '😍', label: 'Excited' },
@@ -111,7 +136,7 @@ export const JournalPage = () => {
       setLiveUserId(user?.id || null);
       const { data, error: liveError } = await supabase.from('live_journal_messages').select('*').order('created_at', { ascending: false }).limit(1000);
       if (liveError) { setError(liveError.message); return; }
-      const messages = (data || []).reverse();
+      const messages = await signLiveJournalMessages((data || []).reverse());
       liveMessagesSnapshotRef.current = messages;
       liveLatestCreatedAtRef.current = messages.length ? messages[messages.length - 1].created_at : null;
       setLiveMessages(messages);
@@ -195,7 +220,7 @@ export const JournalPage = () => {
         .order('created_at', { ascending: false })
         .limit(1000);
       if (disposed || error) return;
-      const latestFirst = (data || []).reverse();
+      const latestFirst = await signLiveJournalMessages((data || []).reverse());
       liveLatestCreatedAtRef.current = latestFirst.length ? latestFirst[latestFirst.length - 1].created_at : null;
       mergeMessages(latestFirst, true);
     };
@@ -210,7 +235,7 @@ export const JournalPage = () => {
       if (cursor) query = query.gt('created_at', cursor);
       const { data, error } = await query;
       if (disposed || error || !data?.length) return;
-      mergeMessages(data, true);
+      mergeMessages(await signLiveJournalMessages(data), true);
     };
 
     loadInitial();
@@ -258,8 +283,8 @@ export const JournalPage = () => {
         window.clearTimeout(liveTypingRef.current);
         if (payload?.is_typing) liveTypingRef.current = window.setTimeout(() => setLiveTyping(false), 1800);
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_journal_messages' }, (payload) => {
-        mergeMessages([payload.new], true);
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_journal_messages' }, async (payload) => {
+        mergeMessages(await signLiveJournalMessages([payload.new]), true);
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') liveChannelRef.current = messageChannel;
@@ -316,8 +341,9 @@ export const JournalPage = () => {
     const path = `${userId}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
     const { data, error } = await supabase.storage.from('live-journal-media').upload(path, file, { upsert: false, contentType: file.type || undefined });
     if (error) throw error;
-    const { data: urlData } = supabase.storage.from('live-journal-media').getPublicUrl(data.path);
-    return { url: urlData.publicUrl, type: file.type || 'application/octet-stream' };
+    const { data: signedData, error: signedError } = await supabase.storage.from('live-journal-media').createSignedUrl(data.path, 604800);
+    if (signedError) throw signedError;
+    return { url: signedData.signedUrl, storagePath: data.path, type: file.type || 'application/octet-stream' };
   };
 
   const sendLiveMessage = async (event) => {
@@ -346,16 +372,16 @@ export const JournalPage = () => {
       liveMessagesSnapshotRef.current = [...liveMessagesSnapshotRef.current, optimisticMessage];
       setLiveMessages(liveMessagesSnapshotRef.current);
 
-      const payload = { client_id: clientId, content, author_id: user.id, created_at: createdAt, media_url: media?.url || null, media_type: media?.type || null };
+      const broadcastPayload = { client_id: clientId, content, author_id: user.id, created_at: createdAt, media_url: media?.url || null, media_type: media?.type || null };
       if (liveChannelRef.current) {
-        liveChannelRef.current.send({ type: 'broadcast', event: 'new-message', payload }).catch(() => {});
+        liveChannelRef.current.send({ type: 'broadcast', event: 'new-message', payload: broadcastPayload }).catch(() => {});
       }
 
       const { error: sendError } = await supabase.from('live_journal_messages').insert({
         content,
         author_id: user.id,
         client_id: clientId,
-        media_url: media?.url || null,
+        media_url: media?.storagePath || media?.url || null,
         media_type: media?.type || null,
       });
       if (sendError) throw sendError;
