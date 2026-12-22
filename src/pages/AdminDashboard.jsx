@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Lock, ShieldCheck, Plus, Trash2, Image, Video, Mic, StopCircle, Dices, Save, LogOut, Settings, Upload, CheckCircle2, FileAudio, FileImage, FolderPlus, Tag, X } from 'lucide-react';
+import { Lock, ShieldCheck, Plus, Trash2, Image, Video, Mic, StopCircle, Dices, Save, LogOut, Settings, Upload, CheckCircle2, FileAudio, FileImage, FolderPlus, Tag, X, Users } from 'lucide-react';
 import { useCouple } from '../context/CoupleContext';
 import { BUCKETS } from '../lib/supabaseClient';
 
-export const AdminDashboard = () => {
+export const AdminDashboard = ({ setMainActiveTab }) => {
   const {
     isAdmin,
     loginAdmin,
@@ -455,13 +455,14 @@ export const AdminDashboard = () => {
           { id: 'categories', label: 'Manage Categories', icon: Tag },
           { id: 'openwhen-voices', label: 'Open When Voices', icon: Mic },
           { id: 'activities', label: 'Manage Date Ideas', icon: Dices },
-          { id: 'settings', label: 'Couple Settings', icon: Settings }
+          { id: 'settings', label: 'Couple Settings', icon: Settings },
+          { id: 'user-access', label: 'User Access', icon: Users }
         ].map(tab => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveAdminTab(tab.id)}
+              onClick={() => tab.id === 'user-access' ? setMainActiveTab?.('admin-users') : setActiveAdminTab(tab.id)}
               className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex-shrink-0 ${
                 activeAdminTab === tab.id
                   ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
